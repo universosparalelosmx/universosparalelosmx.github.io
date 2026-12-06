@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Panel de publicación — Universos Paralelos</title>
+<style>
+body{margin:0;background:#07080F;color:#E8EAF2;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5}
+main{max-width:920px;margin:0 auto;padding:32px 20px}
+h1{color:#F2C46D;letter-spacing:.04em;margin:0 0 4px}h2{color:#8FB8FF;font-size:1.05em;margin:0 0 12px}
+.sub{color:#9AA0B4;margin:0 0 24px}
+.card{background:#10121C;border:1px solid #23263A;border-radius:12px;padding:20px;margin-bottom:18px}
+.row{display:flex;gap:20px;flex-wrap:wrap}.col{flex:1;min-width:280px}
+button,.btn{background:#F2C46D;color:#07080F;border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{opacity:.4;cursor:not-allowed}.sec{background:#23263A;color:#E8EAF2}
+label{display:block;margin:10px 0 4px;font-weight:600}
+input[type=text],textarea,select{width:100%;box-sizing:border-box;background:#07080F;color:#E8EAF2;border:1px solid #33374F;border-radius:8px;padding:10px;font:inherit}
+.tg{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1C1F2E}
+.tg span small{display:block;color:#9AA0B4;font-weight:400}
+.tg input{width:20px;height:20px}
+.creator{display:flex;align-items:center;gap:12px}.creator img{width:48px;height:48px;border-radius:50%}
+video{width:100%;max-height:420px;background:#000;border-radius:8px}
+.note{color:#9AA0B4;font-size:.9em}.warn{color:#F2C46D}.err{color:#FF8A8A}.ok{color:#8FE3B0}
+.hidden{display:none}a{color:#8FB8FF}
+</style></head>
+<body><main>
+<h1>UNIVERSOS PARALELOS</h1>
+<p class="sub">Panel interno de publicación en TikTok · Internal TikTok posting panel</p>
+
+<div class="card" id="cConnect">
+  <h2>1. Cuenta de TikTok</h2>
+  <div id="notConnected" class="hidden">
+    <p>Conecta la cuenta del proyecto para poder publicar.</p>
+    <a class="btn" id="loginBtn" href="#">Continuar con TikTok · Continue with TikTok</a>
+  </div>
+  <div id="connected" class="creator hidden">
+    <img id="avatar" alt=""><div><strong id="nickname"></strong><br><span class="note" id="username"></span></div>
+  </div>
+  <p id="connMsg" class="note">Comprobando conexión…</p>
+</div>
+
+<div class="card hidden" id="cPost">
+  <h2>2. Nueva publicación · New post</h2>
+  <div class="row">
+    <div class="col">
+      <label for="file">Video (MP4/MOV)</label>
+      <input type="file" id="file" accept="video/mp4,video/quicktime">
+      <p class="note" id="durMsg"></p>
+      <video id="preview" controls class="hidden"></video>
+    </div>
+    <div class="col">
+      <label for="caption">Título y descripción · Title</label>
+      <textarea id="caption" rows="4" maxlength="2200" placeholder="Escribe el texto de la publicación…"></textarea>
+
+      <label for="privacy">¿Quién puede ver este video? · Who can view this video</label>
+      <select id="privacy"><option value="" selected disabled>Selecciona una opción · Select</option></select>
+
+      <label>Permitir a los usuarios · Allow users to</label>
+      <div class="tg"><span>Comentar · Comment</span><input type="checkbox" id="allowComment"></div>
+      <div class="tg"><span>Dúo · Duet</span><input type="checkbox" id="allowDuet"></div>
+      <div class="tg"><span>Stitch</span><input type="checkbox" id="allowStitch"></div>
+
+      <label>Divulgación · Disclosure</label>
+      <div class="tg"><span>Contenido generado con IA · AI-generated content<small>Tú decides en cada video si lo etiquetas.</small></span><input type="checkbox" id="aigc"></div>
+      <div class="tg"><span>Divulgar contenido comercial · Disclose video content<small>Indica si el video promociona una marca, producto o servicio.</small></span><input type="checkbox" id="commercial"></div>
+      <div id="commercialOpts" class="hidden" style="padding-left:12px">
+        <div class="tg"><span>Tu marca · Your brand<small>Promocionas tu propio negocio. Se etiquetará como "Contenido promocional".</small></span><input type="checkbox" id="brandOrganic"></div>
+        <div class="tg"><span>Contenido de marca · Branded content<small>Promocionas a un tercero. Se etiquetará como "Colaboración pagada".</small></span><input type="checkbox" id="brandContent"></div>
+        <p class="note warn" id="commercialHint"></p>
+      </div>
+
+      <p style="margin-top:18px"><button id="postBtn" disabled>Publicar · Post</button></p>
+      <p class="note" id="consent">Al publicar, aceptas la <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank">Confirmación de uso de música de TikTok</a>. · By posting, you agree to TikTok's Music Usage Confirmation.</p>
+      <p id="postMsg"></p>
+    </div>
+  </div>
+</div>
+
+<p class="note">Herramienta interna del proyecto · <a href="privacy.html">Aviso de privacidad</a> · <a href="terms.html">Términos</a></p>
+</main>
+<script>
+const N8N='http://localhost:5678';
+const AUTH='https://www.tiktok.com/v2/auth/authorize/?client_key=sbawzcp7gyict63k73&scope=user.info.basic,video.upload,video.publish&response_type=code&redirect_uri='+encodeURIComponent('https://universosparalelosmx.github.io/callback.html')+'&state=panel';
+const $=id=>document.getElementById(id);
+const LABELS={PUBLIC_TO_EVERYONE:'Todos · Everyone',MUTUAL_FOLLOW_FRIENDS:'Amigos · Friends',FOLLOWER_OF_CREATOR:'Seguidores · Followers',SELF_ONLY:'Solo yo · Only me'};
+let info=null, duration=0;
+$('loginBtn').href=AUTH;
+
+async function load(){
+  try{
+    const r=await fetch(N8N+'/webhook/hermes-tiktok-info'); info=await r.json();
+  }catch(e){ $('connMsg').innerHTML='<span class="err">No se pudo contactar al servidor de publicación (n8n). Verifica que esté encendido.</span>'; return; }
+  if(!info.conectado){ $('notConnected').classList.remove('hidden'); $('connMsg').textContent=''; return; }
+  $('connected').classList.remove('hidden'); $('connMsg').textContent='Publicarás en esta cuenta · You are posting to this account';
+  $('avatar').src=info.creator_avatar_url||''; $('nickname').textContent=info.creator_nickname||''; $('username').textContent='@'+(info.creator_username||'');
+  for(const o of info.privacy_level_options||[]){const op=document.createElement('option');op.value=o;op.textContent=LABELS[o]||o;$('privacy').appendChild(op);}
+  if(info.comment_disabled){$('allowComment').disabled=true;}
+  if(info.duet_disabled){$('allowDuet').disabled=true;}
+  if(info.stitch_disabled){$('allowStitch').disabled=true;}
+  $('cPost').classList.remove('hidden'); validate();
+}
+
+$('file').onchange=()=>{
+  const f=$('file').files[0]; if(!f) return;
+  const v=$('preview'); v.src=URL.createObjectURL(f); v.classList.remove('hidden');
+  v.onloadedmetadata=()=>{ duration=v.duration; const max=info?.max_video_post_duration_sec||600;
+    $('durMsg').innerHTML=duration>max?'<span class="err">El video dura '+Math.round(duration)+' s y esta cuenta permite máximo '+max+' s.</span>':'Duración: '+Math.round(duration)+' s'; validate(); };
+};
+
+$('commercial').onchange=()=>{ $('commercialOpts').classList.toggle('hidden',!$('commercial').checked); if(!$('commercial').checked){$('brandOrganic').checked=false;$('brandContent').checked=false;} commercialUpdate(); };
+$('brandOrganic').onchange=commercialUpdate; $('brandContent').onchange=commercialUpdate; $('privacy').onchange=commercialUpdate;
+
+function commercialUpdate(){
+  const bc=$('brandContent').checked, bo=$('brandOrganic').checked;
+  const self=[...$('privacy').options].find(o=>o.value==='SELF_ONLY');
+  if(self){ self.disabled=bc; if(bc && $('privacy').value==='SELF_ONLY') $('privacy').value=''; }
+  $('commercialHint').textContent=$('commercial').checked&&!bc&&!bo?'Debes elegir al menos una opción para publicar. · You need to indicate if your content promotes yourself, a third party, or both.':(bc?'El contenido de marca no puede ser privado. · Branded content visibility cannot be set to private.':'');
+  const music='<a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank">Music Usage Confirmation</a>';
+  const brand='<a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank">Branded Content Policy</a>';
+  $('consent').innerHTML=bc?'By posting, you agree to TikTok\'s '+brand+' and '+music+'.':'Al publicar, aceptas la '+music+' de TikTok. · By posting, you agree to TikTok\'s '+music+'.';
+  validate();
+}
+
+function validate(){
+  const max=info?.max_video_post_duration_sec||600;
+  const okC=!$('commercial').checked||$('brandOrganic').checked||$('brandContent').checked;
+  $('postBtn').disabled=!($('file').files[0]&&$('privacy').value&&okC&&duration>0&&duration<=max);
+}
+$('caption').oninput=validate;
+
+$('postBtn').onclick=async()=>{
+  $('postBtn').disabled=true; $('postMsg').className='note'; $('postMsg').textContent='Subiendo… esto puede tardar unos minutos. · Uploading, this may take a few minutes.';
+  const fd=new FormData();
+  fd.append('video',$('file').files[0]); fd.append('caption',$('caption').value);
+  fd.append('privacy_level',$('privacy').value);
+  fd.append('allow_comment',$('allowComment').checked); fd.append('allow_duet',$('allowDuet').checked); fd.append('allow_stitch',$('allowStitch').checked);
+  fd.append('is_aigc',$('aigc').checked); fd.append('brand_organic',$('brandOrganic').checked); fd.append('brand_content',$('brandContent').checked);
+  try{
+    const r=await fetch(N8N+'/webhook/hermes-tiktok',{method:'POST',body:fd}); const j=await r.json();
+    if(!r.ok) throw new Error(j.message||r.status);
+    const map={PUBLISH_COMPLETE:'¡Publicado! · Posted.',SEND_TO_USER_INBOX:'Enviado a tu bandeja de TikTok para terminar de publicarlo. · Sent to your TikTok inbox.',PROCESSING_UPLOAD:'TikTok lo está procesando; aparecerá en tu perfil en unos minutos. · Processing; it may take a few minutes to appear on your profile.',PROCESSING_DOWNLOAD:'TikTok lo está procesando. · Processing.',FAILED:'TikTok rechazó el video: '+(j.motivo||'')};
+    $('postMsg').className=j.estado==='FAILED'?'err':'ok'; $('postMsg').textContent=map[j.estado]||('Estado: '+j.estado);
+  }catch(e){ $('postMsg').className='err'; $('postMsg').textContent='Error al publicar: '+e.message; }
+  validate();
+};
+load();
+</script>
+</body></html>
